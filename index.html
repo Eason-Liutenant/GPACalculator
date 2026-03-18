@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NCEA GPA Calculator</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: #0d1117;
+    color: #e6edf3;
+    min-height: 100vh;
+    padding: 2.5rem 1.5rem 4rem;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 2.5rem;
+  }
+
+  header h1 {
+    font-size: 2.2rem;
+    font-weight: 800;
+    background: linear-gradient(135deg, #818cf8, #a78bfa);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 0.4rem;
+  }
+
+  header p {
+    color: #8b949e;
+    font-size: 0.95rem;
+  }
+
+  .subjects-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.25rem;
+    max-width: 1200px;
+    margin: 0 auto 2rem;
+  }
+
+  @media (max-width: 900px) {
+    .subjects-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 560px) {
+    .subjects-grid { grid-template-columns: 1fr; }
+    header h1 { font-size: 1.7rem; }
+  }
+
+  .card {
+    background: #161b22;
+    border: 1px solid #30363d;
+    border-radius: 12px;
+    padding: 1.25rem;
+    transition: border-color 0.2s;
+  }
+  .card:focus-within { border-color: #6366f1; }
+
+  .subject-name {
+    width: 100%;
+    background: #0d1117;
+    border: 1px solid #30363d;
+    border-radius: 8px;
+    color: #f0f6fc;
+    padding: 0.55rem 0.85rem;
+    font-size: 0.95rem;
+    font-weight: 600;
+    outline: none;
+    margin-bottom: 0.85rem;
+    transition: border-color 0.2s;
+  }
+  .subject-name:focus { border-color: #6366f1; }
+  .subject-name::placeholder { color: #484f58; font-weight: 400; }
+
+  .count-row {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 1rem;
+  }
+  .count-row span {
+    font-size: 0.78rem;
+    color: #8b949e;
+    flex: 1;
+  }
+  .count-row select {
+    background: #0d1117;
+    border: 1px solid #30363d;
+    border-radius: 6px;
+    color: #e6edf3;
+    padding: 0.3rem 0.5rem;
+    font-size: 0.82rem;
+    outline: none;
+    cursor: pointer;
+  }
+
+  .standard-row {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 0.5rem;
+  }
+  .standard-row label {
+    font-size: 0.8rem;
+    color: #8b949e;
+    min-width: 70px;
+  }
+
+  .grade-select {
+    flex: 1;
+    background: #0d1117;
+    border: 1px solid #30363d;
+    border-radius: 6px;
+    color: #8b949e;
+    padding: 0.35rem 0.5rem;
+    font-size: 0.85rem;
+    outline: none;
+    cursor: pointer;
+    transition: border-color 0.15s, color 0.15s;
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238b949e' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.5rem center;
+    padding-right: 1.8rem;
+  }
+  .grade-select.g-E { border-color: #2ea043; color: #3fb950; background-color: #0d2318; }
+  .grade-select.g-M { border-color: #1f6feb; color: #58a6ff; background-color: #0c1b30; }
+  .grade-select.g-A { border-color: #9e6a03; color: #d29922; background-color: #271b03; }
+  .grade-select.g-N { border-color: #da3633; color: #f85149; background-color: #270b09; }
+  .grade-select.g-SNA { border-color: #30363d; color: #6e7681; }
+
+  .divider { border: none; border-top: 1px solid #21262d; margin: 1rem 0 0.75rem; }
+
+  .subject-gpa-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .subject-gpa-row .label { font-size: 0.8rem; color: #8b949e; }
+  .subject-gpa-row .value {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #818cf8;
+    line-height: 1;
+  }
+  .subject-gpa-row .grade-badge {
+    font-size: 0.72rem;
+    padding: 0.15rem 0.5rem;
+    border-radius: 99px;
+    font-weight: 600;
+    margin-left: 0.4rem;
+  }
+  .badge-E { background: #0d2318; color: #3fb950; border: 1px solid #2ea043; }
+  .badge-M { background: #0c1b30; color: #58a6ff; border: 1px solid #1f6feb; }
+  .badge-A { background: #271b03; color: #d29922; border: 1px solid #9e6a03; }
+  .badge-N { background: #270b09; color: #f85149; border: 1px solid #da3633; }
+  .badge-none { background: #161b22; color: #8b949e; border: 1px solid #30363d; }
+
+  /* ── Bottom section ── */
+  .bottom-section {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1fr 1.2fr 1fr;
+    gap: 1.25rem;
+  }
+  @media (max-width: 760px) {
+    .bottom-section { grid-template-columns: 1fr; }
+  }
+
+  .card h3 {
+    font-size: 0.9rem;
+    color: #8b949e;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 1rem;
+  }
+
+  .schol-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+  }
+  .schol-row label {
+    flex: 1;
+    font-size: 0.85rem;
+    color: #c9d1d9;
+    line-height: 1.3;
+  }
+  .schol-row .pts {
+    font-size: 0.72rem;
+    color: #8b949e;
+    display: block;
+  }
+  .schol-input {
+    width: 60px;
+    background: #0d1117;
+    border: 1px solid #30363d;
+    border-radius: 6px;
+    color: #f0f6fc;
+    padding: 0.4rem;
+    font-size: 0.9rem;
+    text-align: center;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .schol-input:focus { border-color: #6366f1; }
+
+  .total-card {
+    background: linear-gradient(145deg, #1a1f3a 0%, #1f1535 100%);
+    border: 1px solid #3d3568;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 2rem 1.25rem;
+  }
+  .total-card h3 { color: #a78bfa; margin-bottom: 0; }
+  .total-number {
+    font-size: 4rem;
+    font-weight: 900;
+    line-height: 1;
+    color: #f0f6fc;
+    letter-spacing: -2px;
+  }
+  .total-grade {
+    font-size: 1rem;
+    color: #a78bfa;
+    font-weight: 600;
+  }
+  .bonus-note {
+    font-size: 0.72rem;
+    color: #6e7681;
+    margin-top: 0.25rem;
+  }
+
+  .scale-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.4rem 0;
+    border-bottom: 1px solid #21262d;
+    font-size: 0.85rem;
+    color: #c9d1d9;
+  }
+  .scale-row:last-child { border-bottom: none; }
+  .scale-pill {
+    font-weight: 700;
+    font-size: 0.82rem;
+    padding: 0.2rem 0.65rem;
+    border-radius: 6px;
+  }
+
+  .hidden { display: none !important; }
+
+  /* Reset button */
+  .reset-btn {
+    display: block;
+    margin: 2rem auto 0;
+    background: transparent;
+    border: 1px solid #30363d;
+    border-radius: 8px;
+    color: #8b949e;
+    padding: 0.55rem 1.5rem;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s;
+  }
+  .reset-btn:hover { border-color: #6366f1; color: #818cf8; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🎓 NCEA GPA Calculator</h1>
+  <p>Enter your grades below — Subject GPAs and Total GPA update instantly</p>
+</header>
+
+<div class="subjects-grid" id="subjectsGrid"></div>
+
+<div class="bottom-section">
+  <!-- Scholarship bonuses -->
+  <div class="card">
+    <h3>📜 Scholarship Bonus</h3>
+    <div class="schol-row">
+      <label>
+        Scholarships
+        <span class="pts">+0.5 pts each</span>
+      </label>
+      <input class="schol-input" type="number" id="scholarships" min="0" max="20" value="0">
+    </div>
+    <div class="schol-row">
+      <label>
+        Outstanding Scholarships
+        <span class="pts">+1.5 pts each</span>
+      </label>
+      <input class="schol-input" type="number" id="outstandingScholarships" min="0" max="20" value="0">
+    </div>
+    <p style="font-size:0.75rem;color:#484f58;margin-top:0.75rem;">Added directly onto Total GPA</p>
+  </div>
+
+  <!-- Total GPA -->
+  <div class="card total-card">
+    <h3>Total GPA</h3>
+    <div class="total-number" id="totalGPA">—</div>
+    <div class="total-grade" id="totalGradeLabel">No grades entered</div>
+    <div class="bonus-note" id="bonusNote"></div>
+  </div>
+
+  <!-- Grade scale reference -->
+  <div class="card">
+    <h3>📊 Grade Scale</h3>
+    <div class="scale-row">
+      <span>Excellence</span>
+      <span class="scale-pill badge-E">E = 4 pts</span>
+    </div>
+    <div class="scale-row">
+      <span>Merit</span>
+      <span class="scale-pill badge-M">M = 3 pts</span>
+    </div>
+    <div class="scale-row">
+      <span>Achieved</span>
+      <span class="scale-pill badge-A">A = 2 pts</span>
+    </div>
+    <div class="scale-row">
+      <span>Not Achieved</span>
+      <span class="scale-pill badge-N">N = 0 pts</span>
+    </div>
+    <div class="scale-row" style="color:#6e7681">
+      <span>SNA / N/A</span>
+      <span style="font-size:0.8rem;color:#484f58">not counted</span>
+    </div>
+  </div>
+</div>
+
+<button class="reset-btn" onclick="resetAll()">↺ Reset All</button>
+
+<script>
+  const GRADE_POINTS = { E: 4, M: 3, A: 2, N: 0, SNA: null };
+  const NUM_SUBJECTS = 6;
+  const DEFAULT_NAMES = ['Subject 1', 'Subject 2', 'Subject 3', 'Subject 4', 'Subject 5', 'Subject 6'];
+
+  function buildSubjectCard(i) {
+    let stdRows = '';
+    for (let s = 1; s <= 6; s++) {
+      const hidden = s > 4 ? ' hidden' : '';
+      stdRows += `
+        <div class="standard-row${hidden}" id="row-${i}-${s}">
+          <label>Standard ${s}</label>
+          <select class="grade-select" id="grade-${i}-${s}" onchange="onGradeChange(${i},${s},this)">
+            <option value="NA">— N/A —</option>
+            <option value="E">Excellence (E)</option>
+            <option value="M">Merit (M)</option>
+            <option value="A">Achieved (A)</option>
+            <option value="N">Not Achieved (N)</option>
+            <option value="SNA">Not Assessed (SNA)</option>
+          </select>
+        </div>`;
+    }
+    return `
+      <div class="card" id="subj-${i}">
+        <input class="subject-name" type="text" placeholder="Subject name…" value="${DEFAULT_NAMES[i]}">
+        <div class="count-row">
+          <span>No. of standards</span>
+          <select onchange="onCountChange(${i}, this.value)">
+            <option value="4">4 standards</option>
+            <option value="5">5 standards</option>
+            <option value="6">6 standards</option>
+          </select>
+        </div>
+        ${stdRows}
+        <hr class="divider">
+        <div class="subject-gpa-row">
+          <span class="label">Subject GPA</span>
+          <div style="display:flex;align-items:center">
+            <span class="value" id="sgpa-${i}">—</span>
+            <span class="grade-badge badge-none" id="sbadge-${i}">—</span>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function init() {
+    document.getElementById('subjectsGrid').innerHTML =
+      Array.from({length: NUM_SUBJECTS}, (_, i) => buildSubjectCard(i)).join('');
+    document.getElementById('scholarships').addEventListener('input', calculateTotal);
+    document.getElementById('outstandingScholarships').addEventListener('input', calculateTotal);
+  }
+
+  function onCountChange(i, count) {
+    count = parseInt(count);
+    for (let s = 1; s <= 6; s++) {
+      const row = document.getElementById(`row-${i}-${s}`);
+      const sel = document.getElementById(`grade-${i}-${s}`);
+      if (s <= count) {
+        row.classList.remove('hidden');
+      } else {
+        row.classList.add('hidden');
+        sel.value = 'NA';
+        sel.className = 'grade-select';
+      }
+    }
+    calcSubject(i);
+  }
+
+  function onGradeChange(i, s, sel) {
+    const g = sel.value;
+    sel.className = 'grade-select' +
+      (g === 'E' ? ' g-E' : g === 'M' ? ' g-M' : g === 'A' ? ' g-A' :
+       (g === 'N' || g === 'SNA') ? ' g-N' : '');
+    calcSubject(i);
+  }
+
+  function calcSubject(i) {
+    let sum = 0, count = 0;
+    for (let s = 1; s <= 6; s++) {
+      const row = document.getElementById(`row-${i}-${s}`);
+      if (row.classList.contains('hidden')) continue;
+      const val = document.getElementById(`grade-${i}-${s}`).value;
+      if (val === 'NA') continue; // truly not applicable, excluded
+      // SNA and N both count as 0 and ARE included in denominator
+      const pts = val === 'SNA' ? 0 : (val === 'N' ? 0 : GRADE_POINTS[val]);
+      if (typeof pts === 'number') { sum += pts; count++; }
+    }
+
+    const gpaEl = document.getElementById(`sgpa-${i}`);
+    const badgeEl = document.getElementById(`sbadge-${i}`);
+
+    if (count === 0) {
+      gpaEl.textContent = '—';
+      badgeEl.textContent = '—';
+      badgeEl.className = 'grade-badge badge-none';
+    } else {
+      const gpa = sum / count;
+      gpaEl.textContent = gpa.toFixed(2);
+      const { label, cls } = gradeLabel(gpa);
+      badgeEl.textContent = label;
+      badgeEl.className = 'grade-badge ' + cls;
+    }
+    calculateTotal();
+  }
+
+  function gradeLabel(gpa) {
+    if (gpa >= 3.5) return { label: 'Excellence', cls: 'badge-E' };
+    if (gpa >= 2.5) return { label: 'Merit', cls: 'badge-M' };
+    if (gpa >= 1.5) return { label: 'Achieved', cls: 'badge-A' };
+    if (gpa >= 0)   return { label: 'Not Achieved', cls: 'badge-N' };
+    return { label: '—', cls: 'badge-none' };
+  }
+
+  function calculateTotal() {
+    let subjSum = 0, subjCount = 0;
+    for (let i = 0; i < NUM_SUBJECTS; i++) {
+      const val = document.getElementById(`sgpa-${i}`).textContent;
+      if (val !== '—') { subjSum += parseFloat(val); subjCount++; }
+    }
+    const scholarships = parseInt(document.getElementById('scholarships').value) || 0;
+    const outstanding  = parseInt(document.getElementById('outstandingScholarships').value) || 0;
+    const bonus = scholarships * 0.5 + outstanding * 1.5;
+
+    const totalEl     = document.getElementById('totalGPA');
+    const gradeEl     = document.getElementById('totalGradeLabel');
+    const bonusNoteEl = document.getElementById('bonusNote');
+
+    if (subjCount === 0) {
+      totalEl.textContent = '—';
+      gradeEl.textContent = 'No grades entered';
+      bonusNoteEl.textContent = '';
+    } else {
+      const base  = subjSum / subjCount;
+      const total = base + bonus;
+      totalEl.textContent = total.toFixed(2);
+      gradeEl.textContent = gradeLabel(total).label;
+      bonusNoteEl.textContent = bonus > 0
+        ? `Base: ${base.toFixed(2)} + Bonus: +${bonus.toFixed(1)}`
+        : `Based on ${subjCount} subject${subjCount > 1 ? 's' : ''}`;
+    }
+  }
+
+  function resetAll() {
+    if (!confirm('Reset all grades and subjects?')) return;
+    document.getElementById('subjectsGrid').innerHTML =
+      Array.from({length: NUM_SUBJECTS}, (_, i) => buildSubjectCard(i)).join('');
+    document.getElementById('scholarships').value = 0;
+    document.getElementById('outstandingScholarships').value = 0;
+    document.getElementById('totalGPA').textContent = '—';
+    document.getElementById('totalGradeLabel').textContent = 'No grades entered';
+    document.getElementById('bonusNote').textContent = '';
+    // re-attach listeners
+    document.getElementById('scholarships').addEventListener('input', calculateTotal);
+    document.getElementById('outstandingScholarships').addEventListener('input', calculateTotal);
+  }
+
+  init();
+</script>
+</body>
+</html>
